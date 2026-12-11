@@ -1,0 +1,49 @@
+# Sample automation — notification on Kelio planning change.
+#
+# The integration no longer sends notifications itself: it publishes the change
+# detection on the `*_planning_updated` binary sensors, with the raw diff of the
+# last cycle in the `changes` attribute. Each change looks like:
+#
+#   - date: "08/12/2025"
+#     before:            # previous day agenda, null if the day is new
+#       date: "08/12/2025"
+#       timeSlots: [{ start: "09:00", end: "13:00" }]
+#     after:             # new day agenda, null if the day was removed
+#       date: "08/12/2025"
+#       timeSlots: [{ start: "08:00", end: "12:00" }]
+#
+# Copy this file's `trigger`/`action` structure into your own automation and
+# adapt the notify target (`notify.mobile_app_perso` below) to yours.
+
+triggers:
+  # The binary sensors are latched (on until the next scan): trigger on the
+  # off → on transition so the alert fires once per change.
+  - trigger: state
+    entity_id:
+      - binary_sensor.kelio_current_week_planning_updated
+      - binary_sensor.kelio_next_week_planning_updated
+    to: "on"
+
+actions:
+  - action: notify.mobile_app_perso
+    data:
+      title: "Kelio — planning updated"
+      message: >-
+        {% macro slots(day) -%}
+          {%- if day and day.timeSlots -%}
+            {%- for s in day.timeSlots %}{{ s.start }}-{{ s.end }}{{ ", " if not loop.last }}{% endfor -%}
+          {%- else -%}
+            rest
+          {%- endif -%}
+        {%- endmacro %}
+        {%- set ns = namespace(lines=[]) -%}
+        {%- for c in state_attr(trigger.entity_id, 'changes') or [] -%}
+          {%- if c.before is none -%}
+            {%- set ns.lines = ns.lines + [c.date ~ " added: " ~ slots(c.after)] -%}
+          {%- elif c.after is none -%}
+            {%- set ns.lines = ns.lines + [c.date ~ " removed (was " ~ slots(c.before) ~ ")"] -%}
+          {%- else -%}
+            {%- set ns.lines = ns.lines + [c.date ~ " changed: " ~ slots(c.before) ~ " → " ~ slots(c.after)] -%}
+          {%- endif -%}
+        {%- endfor -%}
+        {{ ns.lines | join("\n") }}

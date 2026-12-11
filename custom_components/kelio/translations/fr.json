@@ -1,0 +1,54 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Kelio",
+        "description": "Connexion Kelio (client RPC natif) et salarié suivi.",
+        "data": {
+          "kelio_url": "URL du portail Kelio",
+          "username": "Nom d'utilisateur Kelio",
+          "password": "Mot de passe Kelio",
+          "salarie_name": "Nom du salarié suivi (nom de famille)"
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "L'URL Kelio doit être une adresse https:// valide."
+    },
+    "abort": {
+      "already_configured": "Ce compte Kelio est déjà configuré."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options Kelio",
+        "data": {
+          "scan_hours": "Fréquence de rafraîchissement (heures)",
+          "weeks_ahead": "Nombre de semaines à surveiller"
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "planning_current_week_updated": {
+        "name": "Planning semaine courante mis à jour"
+      },
+      "planning_next_week_updated": {
+        "name": "Planning semaine suivante mis à jour"
+      }
+    },
+    "sensor": {
+      "current_week_agenda": {
+        "name": "Agenda semaine courante"
+      },
+      "next_week_agenda": {
+        "name": "Agenda semaine suivante"
+      },
+      "last_update": {
+        "name": "Dernière mise à jour Kelio"
+      }
+    }
+  }
+}

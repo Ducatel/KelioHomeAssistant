@@ -1,0 +1,165 @@
+# Kelio sample dashboard — a friendly view of the integration's data.
+#
+# Import: create a new empty dashboard (Settings → Dashboards → Add dashboard),
+# open its raw editor (pencil menu → Raw configuration editor) and paste the
+# `views:` block below, or the whole file if the dashboard is empty.
+#
+# The card entity_ids match a French Home Assistant instance where the
+# integration was (re)added with translation-based names; adjust them to your
+# own entity_ids if they differ.
+#
+# Criticality of the alert card is driven by the `consecutive_failures`
+# attribute of the last-update sensor, exposed by the integration:
+#   - 1 to 9 consecutive failures  → ⚠️ warning notice
+#   - 10 or more                   → 🚨 full alert panel
+title: Kelio
+views:
+  - title: Kelio
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: "📡 Statut de la récupération"
+          - type: markdown
+            content: |
+              {% set s = 'sensor.kelio_derniere_mise_a_jour_kelio' %}
+              {% set failures = state_attr(s, 'consecutive_failures') %}
+              {% if states(s) in ['unknown', 'unavailable', 'none'] %}
+              🔌 Intégration Kelio indisponible.
+              {% else %}
+              ✅ **Dernier scan réussi :** {{ relative_time(states(s) | as_datetime) }}
+              {% if failures and failures > 0 %}
+              ⚠️ **{{ failures }}** échec(s) consécutif(s) depuis.
+              {% else %}
+              Aucun échec en cours. 🎉
+              {% endif %}
+              {% endif %}
+          - type: conditional
+            conditions:
+              - condition: numeric_state
+                entity: sensor.kelio_derniere_mise_a_jour_kelio
+                attribute: consecutive_failures
+                above: 0
+                below: 10
+            card:
+              type: markdown
+              content: |
+                ### ⚠️ Récupération Kelio en difficulté
+                **{{ state_attr('sensor.kelio_derniere_mise_a_jour_kelio', 'consecutive_failures') }} scan(s) consécutif(s) en échec.**
+
+                Les plannings affichés peuvent être obsolètes — dernier scan réussi :
+                {{ relative_time(states('sensor.kelio_derniere_mise_a_jour_kelio') | as_datetime) }}.
+
+                ↪️ Nouvel essai automatique au prochain cycle.
+          - type: conditional
+            conditions:
+              - condition: numeric_state
+                entity: sensor.kelio_derniere_mise_a_jour_kelio
+                attribute: consecutive_failures
+                above: 9
+            card:
+              type: markdown
+              content: |
+                # 🚨 KELIO INJOIGNABLE
+                **{{ state_attr('sensor.kelio_derniere_mise_a_jour_kelio', 'consecutive_failures') }} échecs consécutifs** —
+                aucune donnée à jour depuis {{ relative_time(states('sensor.kelio_derniere_mise_a_jour_kelio') | as_datetime) }}.
+
+                Vérifie l'URL Kelio, les identifiants du compte manager et l'état du service Bodet.
+      - type: grid
+        cards:
+          - type: heading
+            heading: "📅 Semaine courante"
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: binary_sensor.kelio_planning_semaine_courante_mis_a_jour
+                state: "on"
+            card:
+              type: markdown
+              content: "🔔 **Planning modifié au dernier scan** — une notification a été envoyée."
+          - type: markdown
+            content: |
+              {% set entity = 'sensor.kelio_agenda_semaine_courante' %}
+              {% set monday = states(entity) %}
+              {% set agenda = state_attr(entity, 'agenda') or [] %}
+              {% set days = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'] %}
+              {% set today = now().strftime('%d/%m/%Y') %}
+              {% set week = namespace(h=0) %}
+              {% if monday in ['unknown', 'unavailable', 'none'] %}
+              📅 Planning indisponible
+              {% else %}
+              {% for day in agenda %}
+              {% set d = strptime(day.date, '%d/%m/%Y') %}
+              {% set slots = day.timeSlots or [] %}
+              {% set hours = namespace(h=0) %}
+              {% for s in slots %}
+              {% set hours.h = hours.h + (strptime('2020 ' + s.end, '%Y %H:%M') - strptime('2020 ' + s.start, '%Y %H:%M')).total_seconds() / 3600 %}
+              {% endfor %}
+              {% set week.h = week.h + hours.h %}
+              {% set label = days[d.weekday()] ~ ' ' ~ day.date[:-5] %}
+              {% if day.date == today %}
+              #### 📍 {{ label }} — aujourd'hui
+              {% elif d.date() < now().date() %}
+              ~~{{ label }}~~ *(passé)*
+              {% else %}
+              **{{ label }}**
+              {% endif %}
+              {% if slots | length == 0 %}
+              😴 Repos
+              {% else %}
+              🕐 {% for s in slots %}**{{ s.start }} – {{ s.end }}**{% if not loop.last %} · {% endif %}{% endfor %} ⟶ **{{ hours.h | round(0, 'floor') }} h**
+              {% endif %}
+
+              {% endfor %}
+              **⏱️ Total de la semaine : {{ week.h | round(0, 'floor') }} h**
+              {% endif %}
+      - type: grid
+        cards:
+          - type: heading
+            heading: "🗓️ Semaine suivante"
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: binary_sensor.kelio_planning_semaine_suivante_mis_a_jour
+                state: "on"
+            card:
+              type: markdown
+              content: "🔔 **Planning modifié au dernier scan** — une notification a été envoyée."
+          - type: markdown
+            content: |
+              {% set entity = 'sensor.kelio_agenda_semaine_suivante' %}
+              {% set monday = states(entity) %}
+              {% set agenda = state_attr(entity, 'agenda') or [] %}
+              {% set days = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'] %}
+              {% set today = now().strftime('%d/%m/%Y') %}
+              {% set week = namespace(h=0) %}
+              {% if monday in ['unknown', 'unavailable', 'none'] %}
+              📅 Planning indisponible
+              {% else %}
+              {% for day in agenda %}
+              {% set d = strptime(day.date, '%d/%m/%Y') %}
+              {% set slots = day.timeSlots or [] %}
+              {% set hours = namespace(h=0) %}
+              {% for s in slots %}
+              {% set hours.h = hours.h + (strptime('2020 ' + s.end, '%Y %H:%M') - strptime('2020 ' + s.start, '%Y %H:%M')).total_seconds() / 3600 %}
+              {% endfor %}
+              {% set week.h = week.h + hours.h %}
+              {% set label = days[d.weekday()] ~ ' ' ~ day.date[:-5] %}
+              {% if day.date == today %}
+              #### 📍 {{ label }} — aujourd'hui
+              {% elif d.date() < now().date() %}
+              ~~{{ label }}~~ *(passé)*
+              {% else %}
+              **{{ label }}**
+              {% endif %}
+              {% if slots | length == 0 %}
+              😴 Repos
+              {% else %}
+              🕐 {% for s in slots %}**{{ s.start }} – {{ s.end }}**{% if not loop.last %} · {% endif %}{% endfor %} ⟶ **{{ hours.h | round(0, 'floor') }} h**
+              {% endif %}
+
+              {% endfor %}
+              **⏱️ Total de la semaine : {{ week.h | round(0, 'floor') }} h**
+              {% endif %}

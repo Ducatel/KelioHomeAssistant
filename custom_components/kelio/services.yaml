@@ -1,0 +1,6 @@
+refresh:
+  name: Refresh
+  description: Run a Kelio cycle immediately (fetch the agendas, compare, notify).
+  target:
+    entity:
+      integration: kelio

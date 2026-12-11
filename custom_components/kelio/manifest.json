@@ -1,0 +1,12 @@
+{
+  "domain": "kelio",
+  "name": "Kelio",
+  "codeowners": ["@Ducatel"],
+  "config_flow": true,
+  "documentation": "https://github.com/Ducatel/KelioHomeAssistant",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/Ducatel/KelioHomeAssistant/issues",
+  "loggers": ["kelio"],
+  "version": "0.2.0"
+}
