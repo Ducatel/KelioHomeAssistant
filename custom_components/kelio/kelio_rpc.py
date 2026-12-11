@@ -402,7 +402,9 @@ class KelioRpcClient:
         (technical error).
         """
         assert self._session is not None and self.rpc_uuid is not None
-        d = lambda x: x.strftime("%Y%m%d")
+        def d(x: date) -> str:
+            return x.strftime("%Y%m%d")
+
         sunday = monday + timedelta(days=6)
         year = monday.year
         sid = self.session_id
