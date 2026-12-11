@@ -37,6 +37,11 @@ DISPATCH = f"{BASE}/open/bwpDispatchServlet"
 RESOURCE_IDS = [1712, 1860, 3694, 3743, 3922, 4103, 4122, 4132]
 
 
+def _read_getdatas() -> str:
+    with open(f"{_mod.OUT}/07_getDatas_decoded.txt", encoding="utf-8") as fh:
+        return fh.read()
+
+
 def bwp_decode(text: str) -> str:
     if not text.startswith("¤"):
         return text
@@ -75,7 +80,6 @@ async def dispatch_raw(session: aiohttp.ClientSession, payload: str, sid: str | 
 async def mode_full() -> None:
     today = date.today()
     monday = today - timedelta(days=today.weekday())
-    d = lambda x: x.strftime("%Y%m%d")  # noqa: E731
 
     jar = aiohttp.CookieJar(unsafe=True)
     async with aiohttp.ClientSession(
@@ -94,8 +98,7 @@ async def mode_full() -> None:
             sid, uuid = rp.session_id, rp.rpc_uuid
             referer = rp.planif_referer
             await rp.chain(wk)
-            payload_by_week[wk] = open(f"{_mod.OUT}/07_getDatas_decoded.txt",
-                                       encoding="utf-8").read()
+            payload_by_week[wk] = await asyncio.to_thread(_read_getdatas)
 
             # --- name → resource id probes (1 id per call) ---
             if wk == monday:
@@ -227,7 +230,7 @@ async def mode_probe() -> None:
 
         # 1. getIdSalaries: does the response give the ids of the grid?
         # (payload identical to validerOuverturePlanning but with the getIdSalaries method)
-        d = lambda x: x.strftime("%Y%m%d")  # noqa: E731
+        d = lambda x: x.strftime("%Y%m%d")
         sunday = monday + timedelta(days=6)
         year = monday.year
         getids = (

@@ -21,7 +21,6 @@ Usage:
 Results: /tmp/kelio_replay/
 """
 import asyncio
-import json
 import os
 import re
 import sys
@@ -43,6 +42,14 @@ OUT = "/tmp/kelio_replay"
 
 USER = os.environ["KELIO_USER"]
 PASS = os.environ["KELIO_PASS"]
+
+
+def _dump_response(label: str, raw: bytes, decoded: str) -> None:
+    with open(f"{OUT}/{label}_resp.txt", "wb") as fh:
+        fh.write(raw)
+    with open(f"{OUT}/{label}_decoded.txt", "w", encoding="utf-8") as fh:
+        fh.write(decoded)
+
 
 DISPATCH_HEADERS = {
     "Accept": "*/*",
@@ -97,15 +104,12 @@ class KelioReplay:
             if resp.status != 200:
                 print(f"[{label}] HTTP {resp.status} : {raw[:150]}"); raise SystemExit(label)
             os.makedirs(OUT, exist_ok=True)
-            with open(f"{OUT}/{label}_resp.txt", "wb") as fh:
-                fh.write(raw)
             try:
                 text = raw.decode("utf-8")
             except UnicodeDecodeError:
                 text = raw.decode("latin-1")
             decoded = bwp_decode(text)
-            with open(f"{OUT}/{label}_decoded.txt", "w", encoding="utf-8") as fh:
-                fh.write(decoded)
+            await asyncio.to_thread(_dump_response, label, raw, decoded)
             print(f"[{label}] HTTP {resp.status}, {len(raw)} bytes, decoded {len(decoded)} chars")
             return decoded
 
@@ -171,7 +175,6 @@ class KelioReplay:
         return payload.replace("<SID>", str(self.session_id)).replace("<UUID>", self.rpc_uuid)
 
     async def chain(self, monday: date) -> str:
-        sunday = monday + timedelta(days=6)
         d = lambda x: x.strftime("%Y%m%d")
         year = monday.year
 
