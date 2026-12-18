@@ -1,0 +1,54 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Kelio",
+        "description": "Kelio connection (native RPC client) and the tracked employee.",
+        "data": {
+          "kelio_url": "Kelio portal URL",
+          "username": "Kelio username",
+          "password": "Kelio password",
+          "salarie_name": "Tracked employee name (last name)"
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "The Kelio URL must be a valid https:// address."
+    },
+    "abort": {
+      "already_configured": "This Kelio account is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Kelio options",
+        "data": {
+          "scan_hours": "Refresh frequency (hours)",
+          "weeks_ahead": "Number of weeks to monitor"
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "planning_current_week_updated": {
+        "name": "Current week planning updated"
+      },
+      "planning_next_week_updated": {
+        "name": "Next week planning updated"
+      }
+    },
+    "sensor": {
+      "current_week_agenda": {
+        "name": "Current week agenda"
+      },
+      "next_week_agenda": {
+        "name": "Next week agenda"
+      },
+      "last_update": {
+        "name": "Kelio last update"
+      }
+    }
+  }
+}
