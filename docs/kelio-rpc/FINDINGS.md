@@ -58,6 +58,9 @@ Other facts:\r
 - Push channel (`/open/push/connect` → id, `subscribe`, `listen`) **not required**.\r
 - BWP responses are UTF-8; the portal connect also answers 200 without a valid UUID —\r
   only the subsequent RPCs are rejected.\r
+- GWT `Long` values are serialized as two **signed** 32-bit integers. The low word
+  must become negative when its high bit is set; an unsigned value makes the server
+  return `ExceptionBWT` on `connect` (HTTP 200, without a planning SID).
 - Replayed getDatas = 12110 chars, 10 time slots, identical to the browser sample.\r
 \r
 ## Artifacts\r

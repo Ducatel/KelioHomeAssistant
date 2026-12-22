@@ -81,8 +81,14 @@ def bwp_encode(text: str, key: list[int] | None = None) -> str:
 
 
 def ts_to_pair(ms: int) -> tuple[int, int]:
-    """Timestamp ms → (high, low) pair as encoded in the Long payloads."""
-    return ms // 2**32, ms % 2**32
+    """Timestamp ms → signed (high, low) pair as encoded in GWT Long payloads."""
+    high = (ms >> 32) & 0xFFFFFFFF
+    low = ms & 0xFFFFFFFF
+    if high >= 0x80000000:
+        high -= 0x100000000
+    if low >= 0x80000000:
+        low -= 0x100000000
+    return high, low
 
 
 class KelioReplay:
