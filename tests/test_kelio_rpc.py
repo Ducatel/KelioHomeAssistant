@@ -21,6 +21,7 @@ from custom_components.kelio.kelio_rpc import (
     parse_planning_resource,
     parse_rpc_uuid,
     parse_session_id,
+    _ts_pair,
 )
 
 FIXTURES = Path(__file__).parent / "fixtures" / "rpc"
@@ -35,6 +36,12 @@ def test_monday_of():
     assert monday_of(date(2026, 12, 7)) == date(2026, 12, 7)
     assert monday_of(date(2026, 12, 9)) == date(2026, 12, 7)
     assert monday_of(date(2026, 12, 13)) == date(2026, 12, 7)
+
+
+def test_ts_pair_uses_signed_gwt_long_words():
+    assert _ts_pair(0x0000000180000000) == (1, -2147483648)
+    assert _ts_pair(0x00000001FFFFFFFF) == (1, -1)
+    assert _ts_pair(0x0000000100000000) == (1, 0)
 
 
 def test_bwp_roundtrip():

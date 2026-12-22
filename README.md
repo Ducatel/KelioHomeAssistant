@@ -199,10 +199,10 @@ Measured on `custom_components/kelio/` only (`tests/`, `docs/` and
 - **config_flow:** https URL validation and normalization.
 
 A local Home Assistant instance is available for manual testing via
-`docker-compose.dev.yml` — it mounts `custom_components/kelio/` into the container:
+`docker-compose.yml` — it mounts `custom_components/kelio/` into the container:
 
 ```bash
-docker compose -f docker-compose.dev.yml up -d homeassistant
+docker compose -f docker-compose.yml up -d homeassistant
 # then open http://localhost:8123
 ```
 

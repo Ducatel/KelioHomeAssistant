@@ -68,8 +68,14 @@ def bwp_encode(text: str, key: list[int] | None = None) -> str:
 
 
 def _ts_pair(ms: int) -> tuple[int, int]:
-    """Timestamp ms → (high, low) pair for Long payloads."""
-    return ms // 2**32, ms % 2**32
+    """Timestamp ms → signed (high, low) pair for GWT Long payloads."""
+    high = (ms >> 32) & 0xFFFFFFFF
+    low = ms & 0xFFFFFFFF
+    if high >= 0x80000000:
+        high -= 0x100000000
+    if low >= 0x80000000:
+        low -= 0x100000000
+    return high, low
 
 
 # --- GWT-RPC stream parsing ---
