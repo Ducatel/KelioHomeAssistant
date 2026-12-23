@@ -54,6 +54,12 @@ remote.
   for a reusable scenario: extend the existing verification file and run it
   again.
 
+## Releases
+
+When asked for help preparing a release, give me **10 possible release titles**,
+with a description of the changes brought by the release. Write everything in
+**English**, use a **joyful tone**, and add **emojis** 🎉🚀✨.
+
 ## Commands
 
 ```bash

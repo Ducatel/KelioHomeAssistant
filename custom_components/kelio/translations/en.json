@@ -31,6 +31,11 @@
     }
   },
   "entity": {
+    "button": {
+      "refresh": {
+        "name": "Force update"
+      }
+    },
     "binary_sensor": {
       "planning_current_week_updated": {
         "name": "Current week planning updated"

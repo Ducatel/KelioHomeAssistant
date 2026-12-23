@@ -32,4 +32,4 @@ STORE_KEY_AGENDA: Final = "agenda"  # weekly agendas, keyed by the Monday's ISO 
 WEEK_CURRENT: Final = "semaineCourante"
 WEEK_NEXT: Final = "semaineSuivante"
 
-PLATFORMS: Final = ["binary_sensor", "sensor"]
+PLATFORMS: Final = ["binary_sensor", "sensor", "button"]

@@ -31,6 +31,11 @@
     }
   },
   "entity": {
+    "button": {
+      "refresh": {
+        "name": "Forcer la mise à jour"
+      }
+    },
     "binary_sensor": {
       "planning_current_week_updated": {
         "name": "Planning semaine courante mis à jour"
