@@ -35,3 +35,22 @@ def test_compare_added_and_removed():
         (True, False),  # DAY3 added
         (False, True),  # DAY1 removed
     }
+
+
+def test_compare_detects_mention_only_change():
+    before = {**DAY1, "mentions": ["RPLV"]}
+    after = {**DAY1, "mentions": ["RC"]}
+    changes = compare_agendas([before], [after])
+    assert len(changes) == 1
+    assert changes[0]["before"] == before
+    assert changes[0]["after"] == after
+
+
+def test_compare_detects_first_mention_on_legacy_day():
+    after = {**DAY1, "mentions": ["RC"], "patterns": ["AA=="]}
+    assert len(compare_agendas([DAY1], [after])) == 1
+
+
+def test_compare_ignores_pattern_only_schema_migration():
+    after = {**DAY1, "mentions": [], "icons": [], "patterns": ["AA=="]}
+    assert compare_agendas([DAY1], [after]) == []

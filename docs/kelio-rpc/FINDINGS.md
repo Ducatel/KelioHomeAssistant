@@ -63,6 +63,40 @@ Other facts:\r
   return `ExceptionBWT` on `connect` (HTTP 200, without a planning SID).
 - Replayed getDatas = 12110 chars, 10 time slots, identical to the browser sample.\r
 \r
+## Session of 27/12 — day mentions and visual metadata
+
+A fresh `getDatas` capture for the weeks of 21/12/2026 and 28/12/2026 confirms
+that the response string table contains more than time slots:
+
+- Day/planning labels include `RC`, `RPLV`, `RPS`, `RPD`, `ATT`, `CP`,
+  `ANIMA-OUV` and `ANIMA-FER`. Numeric strings such as `09192` are pattern ids,
+  not mentions. `ANIMA` is the planning/population label and is not exposed as
+  a day mention.
+- Examples from the capture: `RC` is present on 29/12 for rows 2 and 3;
+  `RPLV` is present on 25/12 for several rows; `RPS` and `RPD` identify the
+  Saturday/Sunday rest cells. The RPC parser keeps these as raw codes.
+- User-confirmed labels: `CP` = Congé payé, `ATT` = accident de travail,
+  `RC` = récupération, `RPLV` = repos planifié du lundi au vendredi,
+  `RPS` = repos samedi, `RPD` = repos dimanche, `ANIMA-OUV` = ouverture de
+  l’animalerie and `ANIMA-FER` = fermeture de l’animalerie. These translations
+  are used in the card examples; the RPC parser keeps the raw codes.
+- `user_b.png` is an image filename associated with `ANIMA-OUV`/`ANIMA-FER`
+  cells. It is exposed as `icons` without assuming that it is the crossed
+  calendar icon.
+- The `[B` marker (14) introduces base64-encoded `BTrame` byte arrays. The
+  parser preserves them as `patterns`; their visual meaning still needs a
+  separate protocol discovery.
+
+Each parsed day now has `mentions`, `icons` and `patterns` in addition to
+`timeSlots`. Agenda diffs detect mention/icon/pattern changes even when the time
+slots are unchanged, while ignoring a pattern-only schema migration from legacy
+stored agendas.
+
+`kelio-verify.py full` saves each weekly response as
+`/tmp/kelio_replay/07_getDatas_decoded_YYYY-MM-DD.txt`; the `samples` mode
+parses those files offline. The verification script also accepts the local
+`.env` aliases `LOGIN`/`PASSWORD` and `KELIO_URL`/`URL` without printing them.
+
 ## Artifacts\r
 - kelio-replay.py: full replay, validated.\r
-- kelio-verify.py: reusable verification (full / probe / client modes).\r
+- kelio-verify.py: reusable verification (full / probe / client / samples modes).\r

@@ -12,7 +12,7 @@ Chain validated against the server (docs/kelio-rpc/FINDINGS.md, kelio-verify.py)
    PlanifRessourceBWTService.getDatas (text/bwp-encoded payloads).
 5. The getDatas response is a positional GWT-RPC stream: string table in the
    header, then an array of cells (8 rows × 7 days) where each item carries
-   its "HH:MM/HH:MM" ranges in a string array.
+   its "HH:MM/HH:MM" ranges, day mentions, image names and raw BTrame patterns.
 6. ListSalarieBWTService.getValueForListeSalaries (1 id per call) resolves
    resource id → name: grid ids are NOT employee ids and the batch response
    is not aligned with the requested order.
@@ -39,6 +39,9 @@ _LOGGER = logging.getLogger(__name__)
 
 # time slot encoding in cell items, e.g. "09:00/12:00"
 _SLOT_RE = re.compile(r"\d{1,2}:\d{2}/\d{1,2}:\d{2}")
+_IMAGE_RE = re.compile(r"\.(?:png|jpe?g|gif|svg)$", re.IGNORECASE)
+# Planning/population name present in normal cells, not a day mention.
+_PLANNING_LABELS = {"ANIMA"}
 _SESSION_ID_RE = re.compile(r"600000,\d+,(\d{2,6})")
 
 
@@ -144,15 +147,16 @@ def parse_cells(payload: str, monday: date) -> dict[int, list[dict[str, Any]]]:
 
     Cells: start pattern `5,6,1`; an item's slots are the values following a
     String-type marker (12) that match "HH:MM/HH:MM" (reference in the header
-    table or inline string).
+    table or inline string). Other strings are kept as day mentions, except
+    numeric pattern ids and the planning name. Image filenames and raw BTrame
+    byte arrays are exposed separately so their visual meaning is not guessed.
     """
     header, vals = _tokenize(payload)
 
-    def slot_at(v: Any) -> str | None:
-        if isinstance(v, str) and _SLOT_RE.fullmatch(v):
+    def string_at(v: Any) -> str | None:
+        if isinstance(v, str):
             return v
-        if isinstance(v, int) and 0 <= v < len(header) and isinstance(header[v], str) \
-                and _SLOT_RE.fullmatch(header[v]):
+        if isinstance(v, int) and 0 <= v < len(header) and isinstance(header[v], str):
             return header[v]
         return None
 
@@ -166,15 +170,31 @@ def parse_cells(payload: str, monday: date) -> dict[int, list[dict[str, Any]]]:
     for idx, start in enumerate(starts):
         end = starts[idx + 1] if idx + 1 < len(starts) else len(vals)
         slots: list[str] = []
+        mentions: list[str] = []
+        icons: list[str] = []
+        patterns: list[str] = []
         for k in range(start, end - 1):
             if vals[k] == 12:  # marqueur java.lang.String
-                s = slot_at(vals[k + 1])
-                if s:
+                s = string_at(vals[k + 1])
+                if not s:
+                    continue
+                if _SLOT_RE.fullmatch(s):
                     slots.append(s)
+                elif s not in _PLANNING_LABELS and not s.isdigit():
+                    if _IMAGE_RE.search(s):
+                        icons.append(s)
+                    else:
+                        mentions.append(s)
+            elif vals[k] == 14 and isinstance(vals[k + 1], str):
+                # [B marker: raw base64-encoded BTrame byte array.
+                patterns.append(vals[k + 1])
         row, day = divmod(idx, n_days)
         the_day: dict[str, Any] = {
             "date": (monday + timedelta(days=day)).strftime("%d/%m/%Y"),
             "timeSlots": [],
+            "mentions": list(dict.fromkeys(mentions)),
+            "icons": list(dict.fromkeys(icons)),
+            "patterns": list(dict.fromkeys(patterns)),
         }
         for s in slots:
             begin, finish = s.split("/", 1)
@@ -186,7 +206,7 @@ def parse_cells(payload: str, monday: date) -> dict[int, list[dict[str, Any]]]:
 def parse_planning_resource(payload: str, monday: date, employee_id: int) -> list[dict[str, Any]]:
     """Weekly agenda of the tracked employee, in the agenda_report format.
 
-    [{"date": "DD/MM/YYYY", "timeSlots": [{"start": "HH:MM", "end": "HH:MM"}]}, …]
+    Each day also contains ``mentions``, ``icons`` and raw ``patterns`` lists.
     """
     grid_ids = parse_grid_ids(payload)
     if employee_id not in grid_ids:

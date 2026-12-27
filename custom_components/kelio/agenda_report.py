@@ -12,6 +12,24 @@ def parse_date(date_string: str) -> date:
     return date(year, month, day)
 
 
+def _day_changed(before: dict[str, Any], after: dict[str, Any]) -> bool:
+    """Return whether a day's user-visible content changed.
+
+    Legacy stored days do not have metadata fields. Mentions and icons default
+    to an empty list so their first appearance is reported, while the introduction
+    of raw patterns alone does not create a migration notification storm.
+    """
+    if before.get("timeSlots") != after.get("timeSlots"):
+        return True
+    if any(before.get(field, []) != after.get(field, [])
+           for field in ("mentions", "icons")):
+        return True
+    return (
+        "patterns" in before and "patterns" in after
+        and before["patterns"] != after["patterns"]
+    )
+
+
 def compare_agendas(
     old_agenda: list[dict[str, Any]] | None,
     new_agenda: list[dict[str, Any]],
@@ -35,6 +53,6 @@ def compare_agendas(
             changes.append({"date": day, "before": None, "after": after})
         elif before is not None and after is None:
             changes.append({"date": day, "before": before, "after": None})
-        elif before is not None and after is not None and before.get("timeSlots") != after.get("timeSlots"):
+        elif before is not None and after is not None and _day_changed(before, after):
             changes.append({"date": day, "before": before, "after": after})
     return changes

@@ -17,6 +17,7 @@ from custom_components.kelio.kelio_rpc import (
     bwp_decode,
     bwp_encode,
     monday_of,
+    parse_cells,
     parse_employee_ids,
     parse_grid_ids,
     parse_planning_resource,
@@ -71,6 +72,26 @@ def test_parse_planning_resource_tracked_employee():
         {"start": "11:00", "end": "13:00"}, {"start": "14:00", "end": "19:00"},
     ]
     assert agenda[2]["timeSlots"] == []  # Wednesday 09/12: rest
+    assert agenda[2]["mentions"] == ["RPLV"]
+    assert agenda[2]["icons"] == []
+    assert agenda[2]["patterns"] == ["IA=="]
+
+
+def test_parse_planning_resource_extracts_mentions_icons_and_patterns():
+    agenda = parse_planning_resource(_fixture("getdatas-response.txt"), MONDAY, 1860)
+    assert agenda[1]["mentions"] == ["RPLV"]
+    assert agenda[2]["mentions"] == ["ANIMA-OUV"]
+    assert agenda[2]["icons"] == ["user_b.png"]
+    assert agenda[2]["patterns"] == ["AA==", "ICAs"]
+
+
+def test_parse_cells_keeps_arbitrary_day_codes():
+    # RC and ATT are not hard-coded: any non-technical Kelio label is kept.
+    payload = _fixture("getdatas-response.txt").replace('"RPLV"', '"RC"')
+    payload = payload.replace('"RPS"', '"ATT"')
+    rows = parse_cells(payload, MONDAY)
+    assert rows[2][2]["mentions"] == ["RC"]
+    assert rows[0][5]["mentions"] == ["ATT"]
 
 
 def test_parse_planning_resource_unknown_employee():

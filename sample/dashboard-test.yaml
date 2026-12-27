@@ -85,6 +85,16 @@ views:
               {% set monday = states(entity) %}
               {% set agenda = state_attr(entity, 'agenda') or [] %}
               {% set days = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'] %}
+              {% set note_names = {
+                'CP': 'Congé payé',
+                'ATT': 'Accident de travail',
+                'ANIMA-OUV': 'Ouverture de l’animalerie',
+                'ANIMA-FER': 'Fermeture de l’animalerie',
+                'RC': 'Récupération',
+                'RPLV': 'Repos planifié du lundi au vendredi',
+                'RPS': 'Repos samedi',
+                'RPD': 'Repos dimanche'
+              } %}
               {% set today = now().strftime('%d/%m/%Y') %}
               {% set week = namespace(h=0) %}
               {% if monday in ['unknown', 'unavailable', 'none'] %}
@@ -93,6 +103,10 @@ views:
               {% for day in agenda %}
               {% set d = strptime(day.date, '%d/%m/%Y') %}
               {% set slots = day.timeSlots or [] %}
+              {% set note_labels = namespace(labels=[]) %}
+              {% for mention in day.get('mentions', []) or [] %}
+              {% set note_labels.labels = note_labels.labels + [note_names.get(mention, mention)] %}
+              {% endfor %}
               {% set hours = namespace(h=0) %}
               {% for s in slots %}
               {% set hours.h = hours.h + (strptime('2020 ' + s.end, '%Y %H:%M') - strptime('2020 ' + s.start, '%Y %H:%M')).total_seconds() / 3600 %}
@@ -110,6 +124,10 @@ views:
               😴 Repos
               {% else %}
               🕐 {% for s in slots %}**{{ s.start }} – {{ s.end }}**{% if not loop.last %} · {% endif %}{% endfor %} ⟶ **{{ hours.h | round(0, 'floor') }} h**
+              {% endif %}
+
+              {% if note_labels.labels | length > 0 %}
+              📝 {{ note_labels.labels | join(' · ') }}
               {% endif %}
 
               {% endfor %}
@@ -133,6 +151,16 @@ views:
               {% set monday = states(entity) %}
               {% set agenda = state_attr(entity, 'agenda') or [] %}
               {% set days = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'] %}
+              {% set note_names = {
+                'CP': 'Congé payé',
+                'ATT': 'Accident de travail',
+                'ANIMA-OUV': 'Ouverture de l’animalerie',
+                'ANIMA-FER': 'Fermeture de l’animalerie',
+                'RC': 'Récupération',
+                'RPLV': 'Repos planifié du lundi au vendredi',
+                'RPS': 'Repos samedi',
+                'RPD': 'Repos dimanche'
+              } %}
               {% set today = now().strftime('%d/%m/%Y') %}
               {% set week = namespace(h=0) %}
               {% if monday in ['unknown', 'unavailable', 'none'] %}
@@ -141,6 +169,10 @@ views:
               {% for day in agenda %}
               {% set d = strptime(day.date, '%d/%m/%Y') %}
               {% set slots = day.timeSlots or [] %}
+              {% set note_labels = namespace(labels=[]) %}
+              {% for mention in day.get('mentions', []) or [] %}
+              {% set note_labels.labels = note_labels.labels + [note_names.get(mention, mention)] %}
+              {% endfor %}
               {% set hours = namespace(h=0) %}
               {% for s in slots %}
               {% set hours.h = hours.h + (strptime('2020 ' + s.end, '%Y %H:%M') - strptime('2020 ' + s.start, '%Y %H:%M')).total_seconds() / 3600 %}
@@ -158,6 +190,10 @@ views:
               😴 Repos
               {% else %}
               🕐 {% for s in slots %}**{{ s.start }} – {{ s.end }}**{% if not loop.last %} · {% endif %}{% endfor %} ⟶ **{{ hours.h | round(0, 'floor') }} h**
+              {% endif %}
+
+              {% if note_labels.labels | length > 0 %}
+              📝 {{ note_labels.labels | join(' · ') }}
               {% endif %}
 
               {% endfor %}

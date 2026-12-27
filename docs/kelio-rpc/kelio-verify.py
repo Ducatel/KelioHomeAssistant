@@ -7,9 +7,12 @@ Modes:
   python kelio-verify.py probe     — probes on the remaining client uncertainties.
   python kelio-verify.py client    — validates custom_components/kelio/kelio_rpc.py
                                      against the real server.
+  python kelio-verify.py samples   — parses the weekly samples saved by full,
+                                     without contacting the server.
 
-Credentials: env vars KELIO_USER / KELIO_PASS (never in the code);
-URL: KELIO_BASE (default: https://xxxxxx.kelio.io) ; tracked employee: KELIO_SALARIE.
+Credentials: env vars KELIO_USER / KELIO_PASS (never in the code); the script
+also loads .env and accepts LOGIN / PASSWORD aliases. URL: KELIO_BASE (default:
+https://xxxxxx.kelio.io) ; tracked employee: KELIO_SALARIE.
 """
 import asyncio
 import os
@@ -23,6 +26,47 @@ import aiohttp
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import importlib.util
+
+
+def _load_dotenv() -> None:
+    """Load local configuration without ever printing credentials."""
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    env_path = os.path.join(root, ".env")
+    if not os.path.exists(env_path):
+        return
+    with open(env_path, encoding="utf-8") as fh:
+        for raw_line in fh:
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            if line.startswith("export "):
+                line = line[len("export "):].lstrip()
+            key, value = line.split("=", 1)
+            key, value = key.strip(), value.strip()
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+                value = value[1:-1]
+            if key:
+                os.environ.setdefault(key, value)
+
+    aliases = {
+        "KELIO_USER": ("LOGIN", "KELIO_LOGIN", "USERNAME"),
+        "KELIO_PASS": ("PASSWORD", "KELIO_PASSWORD", "PASS"),
+        "KELIO_BASE": ("KELIO_URL", "URL", "BASE"),
+        "KELIO_SALARIE": ("SALARIE", "EMPLOYEE", "EMPLOYEE_NAME"),
+    }
+    for target, sources in aliases.items():
+        if os.environ.get(target):
+            continue
+        for source in sources:
+            if os.environ.get(source):
+                os.environ[target] = os.environ[source]
+                break
+    if os.environ.get("KELIO_BASE"):
+        os.environ["KELIO_BASE"] = os.environ["KELIO_BASE"].removesuffix(
+            "/open/login").removesuffix("/")
+
+
+_load_dotenv()
 
 _spec = importlib.util.spec_from_file_location(
     "kelio_replay", os.path.join(os.path.dirname(os.path.abspath(__file__)), "kelio-replay.py"))
@@ -40,6 +84,15 @@ RESOURCE_IDS = [1712, 1860, 3694, 3743, 3922, 4103, 4122, 4132]
 def _read_getdatas() -> str:
     with open(f"{_mod.OUT}/07_getDatas_decoded.txt", encoding="utf-8") as fh:
         return fh.read()
+
+
+def _write_week_sample(week: date, payload: str) -> str:
+    """Keep each weekly response instead of overwriting the previous one."""
+    os.makedirs(_mod.OUT, exist_ok=True)
+    path = os.path.join(_mod.OUT, f"07_getDatas_decoded_{week.isoformat()}.txt")
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(payload)
+    return path
 
 
 def bwp_decode(text: str) -> str:
@@ -99,6 +152,7 @@ async def mode_full() -> None:
             referer = rp.planif_referer
             await rp.chain(wk)
             payload_by_week[wk] = await asyncio.to_thread(_read_getdatas)
+            await asyncio.to_thread(_write_week_sample, wk, payload_by_week[wk])
 
             # --- name → resource id probes (1 id per call) ---
             if wk == monday:
@@ -301,7 +355,40 @@ async def mode_client() -> None:
             print(f"=== {name} — week {wk:%d/%m/%Y} ===")
             for day in agenda:
                 slots = ",".join(f"{s['start']}-{s['end']}" for s in day["timeSlots"]) or "repos"
-                print(f"  {day['date']}: {slots}")
+                mentions = ",".join(day.get("mentions", [])) or "-"
+                icons = ",".join(day.get("icons", [])) or "-"
+                patterns = ",".join(day.get("patterns", [])) or "-"
+                print(f"  {day['date']}: {slots} | mentions: {mentions} | "
+                      f"icons: {icons} | patterns: {patterns}")
+
+
+def mode_samples() -> None:
+    """Validate the production parser on the raw samples saved by ``full``."""
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    from custom_components.kelio import kelio_rpc as kr
+
+    paths = sorted(
+        os.path.join(_mod.OUT, name) for name in os.listdir(_mod.OUT)
+        if name.startswith("07_getDatas_decoded_") and name.endswith(".txt")
+    )
+    if not paths:
+        raise SystemExit("No weekly samples found; run the full mode first")
+    for path in paths:
+        week = date.fromisoformat(os.path.basename(path).removesuffix(".txt").rsplit("_", 1)[-1])
+        with open(path, encoding="utf-8") as fh:
+            payload = fh.read()
+        print(f"=== samples {week:%d/%m/%Y} ===")
+        for row, agenda in kr.parse_cells(payload, week).items():
+            for day in agenda:
+                if not day["mentions"] and not day["icons"]:
+                    continue
+                mentions = ",".join(day["mentions"]) or "-"
+                icons = ",".join(day["icons"]) or "-"
+                patterns = ",".join(day["patterns"]) or "-"
+                print(f"  row {row} {day['date']}: mentions={mentions} | "
+                      f"icons={icons} | patterns={patterns}")
 
 
 if __name__ == "__main__":
@@ -312,5 +399,7 @@ if __name__ == "__main__":
         asyncio.run(mode_probe())
     elif mode == "client":
         asyncio.run(mode_client())
+    elif mode == "samples":
+        mode_samples()
     else:
         raise SystemExit(f"mode inconnu : {mode}")

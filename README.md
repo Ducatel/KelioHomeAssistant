@@ -21,7 +21,7 @@ Home Assistant (KelioRpcClient) ──HTTP──► Kelio (bwpDispatchServlet)
         ├─ connect portail + connect planif → SID
         ├─ per week: validerOuverturePlanning, setPlanning,
         │  setIdPersoSalarie, getIdSalaries, getDatas
-        └─ positional GWT-RPC stream parsing → agenda {date, timeSlots}
+        └─ positional GWT-RPC stream parsing → agenda {date, timeSlots, mentions, icons, patterns}
 ```
 
 On every cycle (default: once a day):
@@ -29,7 +29,7 @@ On every cycle (default: once a day):
 1. Log in to Kelio → open the planning session
 2. For each tracked week: load the resource grid
 3. Resolve the tracked employee **by name** (`getValueForListeSalaries`)
-4. Extract the time slots from their row
+4. Extract time slots, mentions, image names and raw patterns from their row
 5. Diff against the previously stored agenda (Home Assistant Store) → the raw
    changes are published on the entities for your automations
 
@@ -93,16 +93,24 @@ Worth knowing exactly *when* things move, so your automations behave:
   date/time; for a friendly "2 hours ago", use a template:
   `{{ relative_time(states.sensor.kelio_last_update) }}`.
 
-The `agenda` attribute is a list of days, each with its time slots:
+The `agenda` attribute is a list of days, each with its time slots and raw
+Kelio metadata:
 
 ```yaml
 - date: "07/12/2026"
   timeSlots:
     - { start: "11:00", end: "13:00" }
     - { start: "14:00", end: "19:00" }
+  mentions: []
+  icons: []
+  patterns: ["AA==", "ICAg"]
 ```
 
-Feed it into templates, Markdown cards, or automations — the sky's the limit! ☁️
+`mentions` contains Kelio labels such as `RC`, `RPLV`, `RPS` or `RPD`;
+`icons` contains image filenames; `patterns` contains the raw base64 `BTrame`
+values. The planning label `ANIMA` is ignored, and business meanings are not
+hard-coded. Feed it into templates, Markdown cards, or automations — the sky's
+the limit! ☁️
 
 ### Notifications via automations 🔔
 
@@ -140,12 +148,26 @@ title: >
   {% endif %}
 content: |
   {% set agenda = state_attr('sensor.kelio_current_week_agenda', 'agenda') or [] %}
+  {% set note_names = {
+    'CP': 'Congé payé',
+    'ATT': 'Accident de travail',
+    'ANIMA-OUV': 'Ouverture de l’animalerie',
+    'ANIMA-FER': 'Fermeture de l’animalerie',
+    'RC': 'Récupération',
+    'RPLV': 'Repos planifié du lundi au vendredi',
+    'RPS': 'Repos samedi',
+    'RPD': 'Repos dimanche'
+  } %}
   {% set days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] %}
   {% set today = now().strftime('%d/%m/%Y') %}
 
   {% for day in agenda %}
   {% set d = strptime(day.date, '%d/%m/%Y') %}
   {% set slots = day.timeSlots %}
+  {% set note_labels = namespace(labels=[]) %}
+  {% for mention in day.get('mentions', []) or [] %}
+  {% set note_labels.labels = note_labels.labels + [note_names.get(mention, mention)] %}
+  {% endfor %}
   {% set hours = namespace(h=0) %}
   {% for s in slots %}
     {% set hours.h = hours.h + (strptime('2020 ' + s.end, '%Y %H:%M')
@@ -167,10 +189,17 @@ content: |
   🕐 {% for s in slots %}**{{ s.start }} – {{ s.end }}**{% if not loop.last %}  ·  {% endif %}{% endfor %}  ⟶  **{{ hours.h | round(0, 'floor') }} h**
   {% endif %}
 
+  {% if note_labels.labels | length > 0 %}
+  📝 {{ note_labels.labels | join(' · ') }}
+  {% endif %}
+
   ---
 
   {% endfor %}
 ````
+
+The card translates `CP`, `ATT`, `RC`, `RPLV`, `RPS`, `RPD`, `ANIMA-OUV` and
+`ANIMA-FER` using the labels above; any other mention is displayed unchanged.
 
 ## Development 💻
 
