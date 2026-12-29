@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from custom_components.kelio.kelio_rpc import (
+    KelioAuthError,
     KelioRpcClient,
     KelioRpcError,
     _ts_pair,
@@ -237,3 +238,21 @@ async def test_fetch_agendas_http_401(fake_session):
     sess.dispatch_status = 401
     with pytest.raises(KelioRpcError, match="HTTP 401|login refused|CSRF"):
         await client.fetch_agendas([MONDAY], "BERNARD")
+
+
+async def test_login_refused_raises_auth_error(fake_session, monkeypatch):
+    client, sess = fake_session
+    original_post = sess.post
+
+    def refuse_login(url, data=None, headers=None, **kwargs):
+        if "j_spring_security_check" in url:
+            return FakeResponse(
+                b"<html>login</html>",
+                url="https://kelio.test/open/login?authenticationFailure",
+            )
+        return original_post(url, data=data, headers=headers, **kwargs)
+
+    monkeypatch.setattr(sess, "post", refuse_login)
+
+    with pytest.raises(KelioAuthError, match="login refused"):
+        await client.login()

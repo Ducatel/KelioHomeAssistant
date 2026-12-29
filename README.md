@@ -53,8 +53,8 @@ Settings → Devices & services → Add → **Kelio**:
 | Username / password | manager account (with Planification view access) |
 | Tracked employee | `DUPONT` (name, case-insensitive) |
 
-The **options** (pencil icon on the entry) let you tweak: scan frequency (hours,
-default 24) and the number of weeks to watch (1 to 4).
+The **options** (pencil icon on the entry) let you tweak the tracked employee
+name, scan frequency (hours, default 24) and the number of weeks to watch (1 to 4).
 
 Entries created with older versions of the integration are migrated automatically:
 stale keys are purged. 🧹
@@ -78,8 +78,8 @@ Worth knowing exactly *when* things move, so your automations behave:
 
 - **Change detection happens during the scan itself.** On every cycle the freshly
   fetched agenda of each week is diffed against the previous one kept in the
-  Home Assistant Store (`.storage/kelio.json`). The very first cycle only builds
-  that baseline and triggers nothing.
+  Home Assistant Store (`.storage/kelio_<entry_id>.json`, one file per entry).
+  The very first cycle only builds that baseline and triggers nothing.
 - **The `*_planning_updated` binary sensors are latched, not pulses.** When a scan
   finds changes for its week, the binary sensor switches to *Detected* and **stays
   on until the next scan**. A quiet
@@ -223,9 +223,11 @@ Measured on `custom_components/kelio/` only (`tests/`, `docs/` and
   (grid ids, cells, employee ids, session UUID), end-to-end `fetch_agendas`
   with a faked aiohttp session (login, per-week cycle, HTTP 401, unknown name).
 - **agenda_report:** first-run baseline, no-change, modified, added/removed days.
-- **coordinator:** storage keying by Monday's ISO date, weekly-rollover
-  regression, pruning of stale/legacy store entries.
-- **config_flow:** https URL validation and normalization.
+- **coordinator:** per-entry storage files, storage keying by Monday's ISO date,
+  weekly-rollover regression, pruning of stale/legacy store entries, and auth
+  failure handling.
+- **config_flow:** https URL validation and normalization, safe form fields,
+  login validation, and reauthentication.
 
 A local Home Assistant instance is available for manual testing via
 `docker-compose.yml` — it mounts `custom_components/kelio/` into the container:

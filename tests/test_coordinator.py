@@ -8,9 +8,17 @@ changed once a week.
 
 from datetime import date, timedelta
 
+import pytest
+from homeassistant.exceptions import ConfigEntryAuthFailed
+
 from custom_components.kelio.agenda_report import compare_agendas
-from custom_components.kelio.coordinator import prune_stale_agendas, storage_key
-from custom_components.kelio.kelio_rpc import monday_of
+from custom_components.kelio.coordinator import (
+    KelioCoordinator,
+    entry_storage_key,
+    prune_stale_agendas,
+    storage_key,
+)
+from custom_components.kelio.kelio_rpc import KelioAuthError, monday_of
 
 
 def test_storage_key_is_the_monday_iso_date():
@@ -48,6 +56,29 @@ def test_prune_drops_legacy_labels_and_expired_weeks():
     }
     kept = prune_stale_agendas(stored, week_w)
     assert set(kept) == {week_w.isoformat(), (week_w + timedelta(weeks=1)).isoformat()}
+
+
+def test_entry_storage_keys_are_isolated():
+    first = entry_storage_key("entry-one")
+    second = entry_storage_key("entry-two")
+
+    assert first == "kelio_entry-one.json"
+    assert second == "kelio_entry-two.json"
+    assert first != second
+
+
+async def test_auth_error_requests_reauthentication():
+    coordinator = object.__new__(KelioCoordinator)
+    coordinator.consecutive_failures = 0
+
+    async def fail_cycle():
+        raise KelioAuthError("login refused")
+
+    coordinator._run_cycle = fail_cycle
+
+    with pytest.raises(ConfigEntryAuthFailed):
+        await coordinator._async_update_data()
+    assert coordinator.consecutive_failures == 1
 
 
 def _agenda(monday: date) -> list[dict]:

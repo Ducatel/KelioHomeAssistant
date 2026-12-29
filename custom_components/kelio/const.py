@@ -12,6 +12,7 @@ CONF_PASSWORD: Final = "password"
 # Data key kept as "salarie_name" for backward compatibility with existing entries
 CONF_EMPLOYEE_NAME: Final = "salarie_name"
 DEFAULT_EMPLOYEE_NAME: Final = ""
+KELIO_URL_EXAMPLE: Final = "https://xxxxxx.kelio.io/open/login"
 
 # --- Native RPC client (Bodet BWP) ---
 RPC_TIMEOUT_S: Final = 60
@@ -20,7 +21,6 @@ RPC_TIMEOUT_S: Final = 60
 CONF_SCAN_HOURS: Final = "scan_hours"
 CONF_WEEKS_AHEAD: Final = "weeks_ahead"
 
-DEFAULT_KELIO_URL: Final = "https://xxxxxx.kelio.io/open/login"
 DEFAULT_SCAN_HOURS: Final = 24
 DEFAULT_WEEKS_AHEAD: Final = 2
 

@@ -9,14 +9,28 @@
           "username": "Nom d'utilisateur Kelio",
           "password": "Mot de passe Kelio",
           "salarie_name": "Nom du salarié suivi (nom de famille)"
+        },
+        "data_description": {
+          "kelio_url": "Exemple : {kelio_url_example}"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Se réauthentifier sur Kelio",
+        "description": "Saisissez le nouveau mot de passe pour {username}.",
+        "data": {
+          "password": "Mot de passe Kelio"
         }
       }
     },
     "error": {
-      "invalid_url": "L'URL Kelio doit être une adresse https:// valide."
+      "invalid_url": "L'URL Kelio doit être une adresse https:// valide.",
+      "invalid_auth": "Nom d'utilisateur ou mot de passe Kelio invalide.",
+      "cannot_connect": "Impossible de contacter Kelio. Vérifiez l'URL et réessayez."
     },
     "abort": {
-      "already_configured": "Ce compte Kelio est déjà configuré."
+      "already_configured": "Ce compte Kelio est déjà configuré.",
+      "reauth_successful": "La réauthentification a réussi.",
+      "reauth_entry_not_found": "L'entrée de configuration Kelio est introuvable."
     }
   },
   "options": {
@@ -24,6 +38,7 @@
       "init": {
         "title": "Options Kelio",
         "data": {
+          "salarie_name": "Nom du salarié suivi (nom de famille)",
           "scan_hours": "Fréquence de rafraîchissement (heures)",
           "weeks_ahead": "Nombre de semaines à surveiller"
         }

@@ -49,6 +49,10 @@ class KelioRpcError(Exception):
     """Kelio RPC client error (login, session, unexpected response)."""
 
 
+class KelioAuthError(KelioRpcError):
+    """Kelio refused the credentials or the authenticated session."""
+
+
 # --- text/bwp encoding/decoding (see docs/kelio-rpc/FINDINGS.md) ---
 
 def bwp_decode(text: str) -> str:
@@ -308,8 +312,10 @@ class KelioRpcClient:
                 f"{self._base}/open/bwpDispatchServlet?{now_ms}", data=body, headers=headers,
             ) as resp:
                 raw = await resp.read()
-        except aiohttp.ClientError as err:
+        except (aiohttp.ClientError, TimeoutError) as err:
             raise KelioRpcError(f"network unreachable: {err}") from err
+        if resp.status in (401, 403):
+            raise KelioAuthError(f"dispatch refused (HTTP {resp.status})")
         if resp.status != 200:
             raise KelioRpcError(f"dispatch refused (HTTP {resp.status})")
         try:
@@ -326,19 +332,28 @@ class KelioRpcClient:
         try:
             async with self._session.get(f"{self._base}/open/login") as resp:
                 page = await resp.text()
-        except aiohttp.ClientError as err:
+        except (aiohttp.ClientError, TimeoutError) as err:
             raise KelioRpcError(f"network unreachable: {err}") from err
         csrf = re.search(r'name="_csrf_bodet" value="([^"]+)"', page)
         if not csrf:
             raise KelioRpcError("CSRF token not found on the login page")
-        async with self._session.post(
-            f"{self._base}/open/j_spring_security_check",
-            data={"ACTION": "ACTION_VALIDER_LOGIN", "username": self._username,
-                  "password": self._password, "_csrf_bodet": csrf.group(1)},
-        ) as resp:
-            if "authenticationFailure" in str(resp.url):
-                raise KelioRpcError("login refused (credentials or CSRF)")
-            portail_html = await resp.text()
+        try:
+            async with self._session.post(
+                f"{self._base}/open/j_spring_security_check",
+                data={"ACTION": "ACTION_VALIDER_LOGIN", "username": self._username,
+                      "password": self._password, "_csrf_bodet": csrf.group(1)},
+            ) as resp:
+                portail_html = await resp.text()
+                login_url = str(resp.url).lower()
+                if (
+                    resp.status in (401, 403)
+                    or "authenticationfailure" in login_url
+                    or "authenticationfailure" in portail_html.lower()
+                    or "login?error" in login_url
+                ):
+                    raise KelioAuthError("login refused (credentials or CSRF)")
+        except (aiohttp.ClientError, TimeoutError) as err:
+            raise KelioRpcError(f"network unreachable: {err}") from err
         self.rpc_uuid = parse_rpc_uuid(portail_html)
 
         hi, lo = _ts_pair(int(time.time() * 1000))

@@ -18,6 +18,7 @@ from typing import Any
 
 import aiohttp
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
@@ -39,7 +40,7 @@ from .const import (
     WEEK_CURRENT,
     WEEK_NEXT,
 )
-from .kelio_rpc import KelioRpcClient, KelioRpcError, monday_of
+from .kelio_rpc import KelioAuthError, KelioRpcClient, KelioRpcError, monday_of
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -53,6 +54,11 @@ def storage_key(monday: date) -> str:
     report the whole agenda as changed every Monday.
     """
     return monday.isoformat()
+
+
+def entry_storage_key(entry_id: str) -> str:
+    """Return a storage file key private to one config entry."""
+    return f"{DOMAIN}_{entry_id}.json"
 
 
 def prune_stale_agendas(
@@ -81,10 +87,13 @@ class KelioCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             _LOGGER,
             name=DOMAIN,
             update_interval=timedelta(hours=scan_hours),
+            config_entry=entry,
         )
         self._entry = entry
         self._data = data
-        self._store = Store[dict[str, Any]](hass, STORAGE_VERSION, f"{DOMAIN}.json")
+        self._store = Store[dict[str, Any]](
+            hass, STORAGE_VERSION, entry_storage_key(entry.entry_id)
+        )
         self._session = aiohttp.ClientSession(
             timeout=aiohttp.ClientTimeout(total=60),
         )
@@ -94,6 +103,9 @@ class KelioCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def _async_update_data(self) -> dict[str, Any]:
         try:
             data = await self._run_cycle()
+        except KelioAuthError as err:
+            self.consecutive_failures += 1
+            raise ConfigEntryAuthFailed(str(err)) from err
         except KelioRpcError as err:
             self.consecutive_failures += 1
             raise UpdateFailed(str(err)) from err

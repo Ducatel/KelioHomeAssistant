@@ -9,14 +9,28 @@
           "username": "Kelio username",
           "password": "Kelio password",
           "salarie_name": "Tracked employee name (last name)"
+        },
+        "data_description": {
+          "kelio_url": "Example: {kelio_url_example}"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reauthenticate Kelio",
+        "description": "Enter the new password for {username}.",
+        "data": {
+          "password": "Kelio password"
         }
       }
     },
     "error": {
-      "invalid_url": "The Kelio URL must be a valid https:// address."
+      "invalid_url": "The Kelio URL must be a valid https:// address.",
+      "invalid_auth": "Invalid Kelio username or password.",
+      "cannot_connect": "Cannot connect to Kelio. Check the URL and try again."
     },
     "abort": {
-      "already_configured": "This Kelio account is already configured."
+      "already_configured": "This Kelio account is already configured.",
+      "reauth_successful": "Re-authentication was successful.",
+      "reauth_entry_not_found": "The Kelio config entry could not be found."
     }
   },
   "options": {
@@ -24,6 +38,7 @@
       "init": {
         "title": "Kelio options",
         "data": {
+          "salarie_name": "Tracked employee name (last name)",
           "scan_hours": "Refresh frequency (hours)",
           "weeks_ahead": "Number of weeks to monitor"
         }
