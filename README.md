@@ -2,6 +2,9 @@
 
 [![Validate](https://github.com/Ducatel/KelioHomeAssistant/actions/workflows/validate.yml/badge.svg)](https://github.com/Ducatel/KelioHomeAssistant/actions/workflows/validate.yml)
 [![codecov](https://codecov.io/gh/Ducatel/KelioHomeAssistant/graph/badge.svg)](https://codecov.io/gh/Ducatel/KelioHomeAssistant)
+[![Release](https://img.shields.io/github/v/release/Ducatel/KelioHomeAssistant)](https://github.com/Ducatel/KelioHomeAssistant/releases)
+[![License](https://img.shields.io/github/license/Ducatel/KelioHomeAssistant)](LICENSE)
+![Installations](https://img.shields.io/badge/dynamic/json?color=41BDF5&logo=home-assistant&label=installations&cacheSeconds=15600&url=https://analytics.home-assistant.io/custom_integrations.json&query=%24.kelio.total)
 
 Happy news for your work week! This custom Home Assistant integration keeps an eye on
 the **Kelio planning** (manager's Planification view) of one employee, spots every
@@ -38,6 +41,8 @@ and you can replay it outside Home Assistant with
 `docs/kelio-rpc/kelio-replay.py` / `docs/kelio-rpc/kelio-verify.py`. 🔬
 
 ## Installation 📦
+
+[![Add to Home assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Ducatel&repository=KelioHomeAssistant&category=integration)
 
 - **HACS**: add this repository as a custom repository → category *Integration*.
 - **Manual**: copy `custom_components/kelio/` into `/config/custom_components/kelio/`
